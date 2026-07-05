@@ -1,0 +1,38 @@
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    client_max_body_size 1m;
+    server_tokens off;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+
+    location /api/ {
+        proxy_pass http://api:8000/;
+        include /etc/nginx/proxy_params;
+    }
+
+    location /v1/ {
+        proxy_pass http://api:8000;
+        include /etc/nginx/proxy_params;
+        proxy_request_buffering on;  # enforce client_max_body_size for chunked uploads
+        proxy_buffering off;         # keep response unbuffered for SSE streaming
+        proxy_cache off;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
+    location /health/ {
+        proxy_pass http://api:8000;
+        include /etc/nginx/proxy_params;
+    }
+
+    location / {
+        proxy_pass http://web:3000;
+        include /etc/nginx/proxy_params;
+    }
+}
